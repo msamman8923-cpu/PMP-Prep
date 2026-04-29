@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMP Study App</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #16161d;
+    --surface2: #1e1e28;
+    --surface3: #252532;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0eff8;
+    --muted: #8b8a9e;
+    --accent: #7c6af7;
+    --accent2: #a599ff;
+    --accent-soft: rgba(124,106,247,0.15);
+    --green: #4ade80;
+    --green-soft: rgba(74,222,128,0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251,191,36,0.12);
+    --red: #f87171;
+    --red-soft: rgba(248,113,113,0.12);
+    --teal: #2dd4bf;
+    --teal-soft: rgba(45,212,191,0.12);
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 12px;
+    --radius-lg: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 220px; min-height: 100vh; background: var(--surface);
+    border-right: 1px solid var(--border); padding: 24px 0;
+    display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0;
+    z-index: 10;
+  }
+  .main { margin-left: 220px; flex: 1; padding: 32px; max-width: 960px; }
+
+  /* Sidebar */
+  .logo { padding: 0 20px 28px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .logo-mark { font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .logo-sub { font-size: 11px; color: var(--muted); font-weight: 400; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 2px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+    font-size: 14px; font-weight: 400; color: var(--muted);
+    cursor: pointer; border-radius: 0; transition: all 0.15s; user-select: none;
+    border-left: 2px solid transparent; margin: 1px 0;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent2); border-left-color: var(--accent); background: rgba(124,106,247,0.08); font-weight: 500; }
+  .nav-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .sidebar-bottom { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--border); }
+  .exam-countdown { background: var(--accent-soft); border: 1px solid rgba(124,106,247,0.25); border-radius: var(--radius); padding: 14px; }
+  .countdown-label { font-size: 11px; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+  .countdown-days { font-family: var(--font-head); font-size: 28px; font-weight: 800; color: var(--text); line-height: 1; margin: 4px 0 2px; }
+  .countdown-sub { font-size: 11px; color: var(--muted); }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Page header */
+  .page-title { font-family: var(--font-head); font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .page-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px;
+  }
+  .card-title { font-family: var(--font-head); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 12px; }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  /* Stat cards */
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .stat-val { font-family: var(--font-head); font-size: 30px; font-weight: 800; line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Progress bar */
+  .progress-track { background: var(--surface3); border-radius: 99px; height: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+    border-radius: var(--radius); font-family: var(--font-body); font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.15s; user-select: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-ghost { background: transparent; color: var(--muted); border: none; padding: 8px 14px; }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-sm { padding: 7px 13px; font-size: 13px; }
+  .btn-lg { padding: 13px 24px; font-size: 15px; font-weight: 600; }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+  .badge-purple { background: var(--accent-soft); color: var(--accent2); }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-amber { background: var(--amber-soft); color: var(--amber); }
+  .badge-red { background: var(--red-soft); color: var(--red); }
+  .badge-teal { background: var(--teal-soft); color: var(--teal); }
+
+  /* ===== DASHBOARD ===== */
+  .dash-hero { background: linear-gradient(135deg, rgba(124,106,247,0.2) 0%, rgba(45,212,191,0.08) 100%); border: 1px solid rgba(124,106,247,0.2); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; }
+  .dash-hero h2 { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .dash-hero p { font-size: 13px; color: var(--muted); max-width: 320px; }
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+  .week-day { text-align: center; }
+  .week-day-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px; }
+  .week-dot { width: 28px; height: 28px; border-radius: 6px; background: var(--surface3); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); transition: all 0.2s; cursor: pointer; }
+  .week-dot.done { background: var(--accent); color: #fff; }
+  .week-dot.today { border: 1px solid var(--accent); color: var(--accent2); }
+
+  .domain-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .domain-name { font-size: 13px; min-width: 140px; }
+  .domain-pct { font-size: 12px; color: var(--muted); min-width: 36px; text-align: right; }
+
+  /* ===== PRACTICE Q ===== */
+  .question-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 28px; max-width: 720px; margin: 0 auto;
+  }
+  .q-meta { display: flex; gap: 8px; margin-bottom: 20px; align-items: center; }
+  .q-text { font-size: 16px; line-height: 1.65; margin-bottom: 24px; font-weight: 400; }
+  .option {
+    display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 10px; cursor: pointer; transition: all 0.15s; font-size: 14px; line-height: 1.5;
+  }
+  .option:hover { border-color: var(--border2); background: var(--surface3); }
+  .option.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .option.correct { border-color: var(--green); background: var(--green-soft); }
+  .option.wrong { border-color: var(--red); background: var(--red-soft); }
+  .option-letter { width: 22px; height: 22px; border-radius: 6px; background: var(--surface3); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+  .option.selected .option-letter { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .option.correct .option-letter { background: var(--green); border-color: var(--green); color: #fff; }
+  .option.wrong .option-letter { background: var(--red); border-color: var(--red); color: #fff; }
+  .explanation { background: var(--surface2); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 16px; margin-top: 16px; font-size: 13px; line-height: 1.6; color: var(--muted); display: none; }
+  .explanation.show { display: block; animation: fadeIn 0.2s; }
+  .q-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; }
+  .q-progress-text { font-size: 13px; color: var(--muted); }
+
+  /* Timer */
+  .timer-bar { display: flex; align-items: center; gap: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; max-width: 720px; margin: 0 auto 16px; }
+  .timer-val { font-family: var(--font-head); font-size: 18px; font-weight: 700; color: var(--accent2); min-width: 52px; }
+  .timer-track { flex: 1; background: var(--surface3); border-radius: 99px; height: 4px; }
+  .timer-fill { height: 4px; border-radius: 99px; background: var(--accent); transition: width 0.5s linear; }
+
+  /* ===== FLASHCARDS ===== */
+  .flashcard-scene { perspective: 1000px; max-width: 580px; margin: 0 auto 24px; }
+  .flashcard-inner { position: relative; width: 100%; height: 280px; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1); cursor: pointer; }
+  .flashcard-inner.flipped { transform: rotateY(180deg); }
+  .flashcard-face {
+    position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px; text-align: center;
+  }
+  .flashcard-back { transform: rotateY(180deg); background: var(--surface2); }
+  .flashcard-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 16px; }
+  .flashcard-term { font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .flashcard-def { font-size: 14px; line-height: 1.65; color: var(--muted); }
+  .flashcard-hint { font-size: 12px; color: var(--muted); opacity: 0.5; margin-top: 16px; }
+  .fc-controls { display: flex; gap: 10px; justify-content: center; max-width: 580px; margin: 0 auto; }
+  .fc-deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .fc-deck {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .fc-deck:hover { border-color: var(--border2); background: var(--surface2); }
+  .fc-deck.active { border-color: var(--accent); background: var(--accent-soft); }
+  .fc-deck-count { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--accent2); }
+  .fc-deck-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* ===== PLANNER ===== */
+  .week-planner { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .planner-header { display: grid; grid-template-columns: 100px repeat(5, 1fr); background: var(--surface2); border-bottom: 1px solid var(--border); }
+  .planner-header-cell { padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--muted); text-align: center; }
+  .planner-row { display: grid; grid-template-columns: 100px repeat(5, 1fr); border-bottom: 1px solid var(--border); }
+  .planner-row:last-child { border-bottom: none; }
+  .planner-week-label { padding: 14px; font-size: 12px; color: var(--muted); font-weight: 500; display: flex; align-items: center; }
+  .planner-cell { padding: 10px 8px; border-left: 1px solid var(--border); }
+  .topic-chip {
+    background: var(--surface3); border-radius: 6px; padding: 6px 8px;
+    font-size: 11px; line-height: 1.4; color: var(--text); margin-bottom: 4px;
+    border-left: 2px solid var(--accent); display: flex; align-items: flex-start; gap: 4px; cursor: pointer;
+  }
+  .topic-chip.done { opacity: 0.45; text-decoration: line-through; border-left-color: var(--green); }
+  .topic-chip.practice { border-left-color: var(--teal); }
+  .topic-chip.review { border-left-color: var(--amber); }
+
+  /* ===== PROGRESS ===== */
+  .score-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-val { position: absolute; text-align: center; }
+  .score-ring-num { font-family: var(--font-head); font-size: 28px; font-weight: 800; display: block; }
+  .score-ring-label { font-size: 11px; color: var(--muted); }
+  .history-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .history-row:last-child { border-bottom: none; }
+  .history-score { font-family: var(--font-head); font-weight: 700; font-size: 15px; min-width: 44px; }
+  .history-info { flex: 1; color: var(--muted); }
+  .history-date { font-size: 12px; color: var(--muted); opacity: 0.6; }
+  .weakness-item { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .weakness-label { font-size: 13px; min-width: 180px; }
+  .weakness-bar { flex: 1; }
+
+  /* ===== FILTER TABS ===== */
+  .filter-tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: var(--radius); padding: 4px; margin-bottom: 20px; }
+  .filter-tab { padding: 7px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--muted); transition: all 0.15s; border: none; background: transparent; font-family: var(--font-body); }
+  .filter-tab.active { background: var(--surface); color: var(--text); font-weight: 500; }
+
+  /* ===== AI TUTOR ===== */
+  .ai-bubble { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .ai-bubble strong { color: var(--text); }
+  .chat-input-row { display: flex; gap: 8px; max-width: 720px; }
+  .chat-input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 10px 14px; font-family: var(--font-body); font-size: 14px; color: var(--text); outline: none; }
+  .chat-input:focus { border-color: var(--accent); }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Scroll */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 99px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">PMP Prep</div>
+      <div class="logo-sub">Exam Ready</div>
+    </div>
+
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('questions')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 5.5a1.5 1.5 0 1 1 0 3M8 11v.5"/></svg>
+      Practice Questions
+    </div>
+    <div class="nav-item" onclick="showPage('flashcards')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="3.5" width="13" height="9" rx="1.5"/><path d="M5 7h6M5 10h4"/></svg>
+      Flashcards
+    </div>
+    <div class="nav-item" onclick="showPage('planner')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 6h13M5 1.5v2M11 1.5v2"/></svg>
+      Study Planner
+    </div>
+    <div class="nav-item" onclick="showPage('progress')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1.5,12 5,7.5 8.5,9.5 14.5,3"/><circle cx="14.5" cy="3" r="1"/></svg>
+      Progress
+    </div>
+    <div class="nav-item" onclick="showPage('tutor')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3 2.5V11H3.5A1.5 1.5 0 0 1 2 9.5z"/></svg>
+      AI Tutor
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="exam-countdown">
+        <div class="countdown-label">Exam in</div>
+        <div class="countdown-days" id="daysLeft">63</div>
+        <div class="countdown-sub">days · July 1, 2026</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Good morning, Mamdouh 👋</div>
+      <div class="page-sub">Week 1 of 9 · 6 hrs/week study plan</div>
+
+      <div class="dash-hero">
+        <div>
+          <h2>Start strong this week</h2>
+          <p>Focus: PMP Exam Overview + People Domain fundamentals. Complete today's 30-min session to stay on track.</p>
+          <div style="margin-top:16px; display:flex; gap:8px;">
+            <button class="btn btn-primary btn-sm" onclick="showPage('questions')">Practice Questions →</button>
+            <button class="btn btn-outline btn-sm" onclick="showPage('planner')">View Week 1 Plan</button>
+          </div>
+        </div>
+        <div style="text-align:right; flex-shrink:0; padding-left:20px;">
+          <div style="font-family:var(--font-head); font-size:48px; font-weight:800; color:var(--accent2); line-height:1;">0%</div>
+          <div style="font-size:12px; color:var(--muted);">overall readiness</div>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:24px;">
+        <div class="stat">
+          <div class="stat-val" style="color:var(--accent2)">0</div>
+          <div class="stat-label">Questions answered</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" style="color:var(--green)">0</div>
+          <div class="stat-label">Flashcards reviewed</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" style="color:var(--amber)">0%</div>
+          <div class="stat-label">Avg. score</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" style="color:var(--teal)">0</div>
+          <div class="stat-label">Study streak (days)</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:24px;">
+        <div class="card">
+          <div class="card-title">This week</div>
+          <div class="week-grid">
+            <div class="week-day"><div class="week-day-label">M</div><div class="week-dot" id="wd0">30m</div></div>
+            <div class="week-day"><div class="week-day-label">T</div><div class="week-dot" id="wd1">30m</div></div>
+            <div class="week-day"><div class="week-day-label">W</div><div class="week-dot today" id="wd2">30m</div></div>
+            <div class="week-day"><div class="week-day-label">T</div><div class="week-dot" id="wd3">30m</div></div>
+            <div class="week-day"><div class="week-day-label">F</div><div class="week-dot" id="wd4">30m</div></div>
+            <div class="week-day"><div class="week-day-label">S</div><div class="week-dot" id="wd5">60m</div></div>
+            <div class="week-day"><div class="week-day-label">S</div><div class="week-dot" id="wd6">—</div></div>
+          </div>
+          <div style="margin-top:12px; font-size:12px; color:var(--muted);">Click a day to mark complete</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Domain readiness</div>
+          <div class="domain-row">
+            <span class="domain-name" style="font-size:13px;">People (42%)</span>
+            <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:0%; background:var(--accent);"></div></div>
+            <span class="domain-pct">0%</span>
+          </div>
+          <div class="domain-row">
+            <span class="domain-name" style="font-size:13px;">Process (50%)</span>
+            <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:0%; background:var(--teal);"></div></div>
+            <span class="domain-pct">0%</span>
+          </div>
+          <div class="domain-row">
+            <span class="domain-name" style="font-size:13px;">Business Env (8%)</span>
+            <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:0%; background:var(--amber);"></div></div>
+            <span class="domain-pct">0%</span>
+          </div>
+          <div style="margin-top:12px; font-size:12px; color:var(--muted);">Percentages reflect exam weight</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Today's recommended study</div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+          <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface2); border-radius:var(--radius); border:1px solid var(--border);">
+            <span class="badge badge-purple">15 min</span>
+            <span style="font-size:13px;">Read: PMP Exam Content Outline — People domain overview</span>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="showPage('flashcards')">Study →</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface2); border-radius:var(--radius); border:1px solid var(--border);">
+            <span class="badge badge-teal">10 min</span>
+            <span style="font-size:13px;">Flashcards: Agile & Hybrid Basics deck (15 cards)</span>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="showPage('flashcards')">Study →</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface2); border-radius:var(--radius); border:1px solid var(--border);">
+            <span class="badge badge-amber">5 min</span>
+            <span style="font-size:13px;">5 practice questions — People domain, situational</span>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="showPage('questions')">Start →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PRACTICE QUESTIONS ===== -->
+    <div class="page" id="page-questions">
+      <div class="page-title">Practice Questions</div>
+      <div class="page-sub">Adaptive questions across all 3 PMP domains</div>
+
+      <div class="filter-tabs" style="max-width:720px;">
+        <button class="filter-tab active" onclick="setQFilter(this,'all')">All domains</button>
+        <button class="filter-tab" onclick="setQFilter(this,'people')">People</button>
+        <button class="filter-tab" onclick="setQFilter(this,'process')">Process</button>
+        <button class="filter-tab" onclick="setQFilter(this,'business')">Business Env</button>
+        <button class="filter-tab" onclick="setQFilter(this,'agile')">Agile/Hybrid</button>
+      </div>
+
+      <div class="timer-bar">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="9" r="5.5"/><path d="M8 6.5V9l1.5 1.5M6 1.5h4"/></svg>
+        <div class="timer-val" id="timerVal">1:30</div>
+        <div class="timer-track"><div class="timer-fill" id="timerFill" style="width:100%;"></div></div>
+        <span style="font-size:12px; color:var(--muted);" id="qCounter">Q 1 of 20</span>
+      </div>
+
+      <div class="question-card">
+        <div class="q-meta">
+          <span class="badge badge-purple" id="qDomain">People</span>
+          <span class="badge badge-teal" id="qType">Situational</span>
+        </div>
+        <div class="q-text" id="qText"></div>
+        <div id="qOptions"></div>
+        <div class="explanation" id="qExplanation"></div>
+        <div class="q-nav">
+          <div class="q-progress-text" id="qScore">Score: 0/0</div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="skipQuestion()">Skip</button>
+            <button class="btn btn-primary btn-sm" id="nextBtn" onclick="nextQuestion()" disabled>Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== FLASHCARDS ===== -->
+    <div class="page" id="page-flashcards">
+      <div class="page-title">Flashcards</div>
+      <div class="page-sub">Key PMP concepts, terms, and frameworks</div>
+
+      <div class="fc-deck-grid">
+        <div class="fc-deck active" onclick="selectDeck(0,this)">
+          <div class="fc-deck-count">18</div>
+          <div class="fc-deck-label">Agile & Hybrid Basics</div>
+          <div style="margin-top:8px;"><span class="badge badge-teal">Starter</span></div>
+        </div>
+        <div class="fc-deck" onclick="selectDeck(1,this)">
+          <div class="fc-deck-count">22</div>
+          <div class="fc-deck-label">People Domain</div>
+          <div style="margin-top:8px;"><span class="badge badge-purple">42% of exam</span></div>
+        </div>
+        <div class="fc-deck" onclick="selectDeck(2,this)">
+          <div class="fc-deck-count">30</div>
+          <div class="fc-deck-label">Process Domain</div>
+          <div style="margin-top:8px;"><span class="badge badge-amber">50% of exam</span></div>
+        </div>
+        <div class="fc-deck" onclick="selectDeck(3,this)">
+          <div class="fc-deck-count">12</div>
+          <div class="fc-deck-label">Business Environment</div>
+          <div style="margin-top:8px;"><span class="badge badge-green">8% of exam</span></div>
+        </div>
+        <div class="fc-deck" onclick="selectDeck(4,this)">
+          <div class="fc-deck-count">15</div>
+          <div class="fc-deck-label">Formulas & EVM</div>
+          <div style="margin-top:8px;"><span class="badge badge-red">High yield</span></div>
+        </div>
+        <div class="fc-deck" onclick="selectDeck(5,this)">
+          <div class="fc-deck-count">20</div>
+          <div class="fc-deck-label">Predictive / Waterfall</div>
+          <div style="margin-top:8px;"><span class="badge badge-teal">Process groups</span></div>
+        </div>
+      </div>
+
+      <div class="flashcard-scene" onclick="flipCard()">
+        <div class="flashcard-inner" id="flashcardInner">
+          <div class="flashcard-face">
+            <div class="flashcard-label">Term</div>
+            <div class="flashcard-term" id="fcFront"></div>
+            <div class="flashcard-hint">Click to reveal definition</div>
+          </div>
+          <div class="flashcard-face flashcard-back">
+            <div class="flashcard-label">Definition</div>
+            <div class="flashcard-def" id="fcBack"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fc-controls">
+        <button class="btn btn-outline" onclick="fcRate('hard')">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 1v12M1 7h12"/></svg>
+          Hard — review again
+        </button>
+        <button class="btn btn-ghost" onclick="fcSkip()">Skip</button>
+        <button class="btn btn-outline" onclick="fcRate('easy')" style="color:var(--green); border-color:rgba(74,222,128,0.3);">
+          Got it ✓
+        </button>
+      </div>
+
+      <div style="text-align:center; margin-top:16px; font-size:13px; color:var(--muted);" id="fcProgress">Card 1 of 18</div>
+    </div>
+
+    <!-- ===== STUDY PLANNER ===== -->
+    <div class="page" id="page-planner">
+      <div class="page-title">9-Week Study Plan</div>
+      <div class="page-sub">6 hrs/week · Exam date: July 1, 2026</div>
+
+      <div class="grid-3" style="margin-bottom:24px;">
+        <div class="card" style="text-align:center;">
+          <div style="font-family:var(--font-head); font-size:32px; font-weight:800; color:var(--accent2);">9</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Total weeks</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-family:var(--font-head); font-size:32px; font-weight:800; color:var(--green);">54</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Total study hours</div>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-family:var(--font-head); font-size:32px; font-weight:800; color:var(--amber);">180+</div>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Practice questions</div>
+        </div>
+      </div>
+
+      <div class="week-planner">
+        <div class="planner-header">
+          <div class="planner-header-cell" style="text-align:left;">Week</div>
+          <div class="planner-header-cell">Mon/Tue</div>
+          <div class="planner-header-cell">Wed/Thu</div>
+          <div class="planner-header-cell">Friday</div>
+          <div class="planner-header-cell">Saturday</div>
+          <div class="planner-header-cell">Focus</div>
+        </div>
+        <div id="plannerRows"></div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; font-size:12px; color:var(--muted);">
+        <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--accent); display:inline-block;"></span> Study / Learn</span>
+        <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--teal); display:inline-block;"></span> Practice Questions</span>
+        <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--amber); display:inline-block;"></span> Review / Mock</span>
+      </div>
+    </div>
+
+    <!-- ===== PROGRESS ===== -->
+    <div class="page" id="page-progress">
+      <div class="page-title">Progress Tracker</div>
+      <div class="page-sub">Your performance across all sessions</div>
+
+      <div class="grid-2" style="margin-bottom:24px;">
+        <div class="card" style="display:flex; align-items:center; gap:24px;">
+          <div class="score-ring">
+            <svg width="110" height="110" viewBox="0 0 110 110">
+              <circle cx="55" cy="55" r="46" stroke="var(--surface3)" stroke-width="10" fill="none"/>
+              <circle cx="55" cy="55" r="46" stroke="var(--accent)" stroke-width="10" fill="none"
+                stroke-dasharray="289" stroke-dashoffset="289" id="ringProgress" stroke-linecap="round"/>
+            </svg>
+            <div class="score-ring-val">
+              <span class="score-ring-num" id="ringPct">0%</span>
+              <span class="score-ring-label">readiness</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Questions answered</div>
+            <div style="font-family:var(--font-head); font-size:24px; font-weight:800;" id="progQTotal">0</div>
+            <div style="font-size:13px; color:var(--muted); margin-top:12px; margin-bottom:4px;">Correct answers</div>
+            <div style="font-family:var(--font-head); font-size:24px; font-weight:800; color:var(--green);" id="progQCorrect">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Domain breakdown</div>
+          <div class="weakness-item">
+            <span class="weakness-label">People (42%)</span>
+            <div class="weakness-bar"><div class="progress-track"><div class="progress-fill" style="width:0%; background:var(--accent);" id="prog-people"></div></div></div>
+            <span style="font-size:12px; color:var(--muted); min-width:30px;">0%</span>
+          </div>
+          <div class="weakness-item">
+            <span class="weakness-label">Process (50%)</span>
+            <div class="weakness-bar"><div class="progress-track"><div class="progress-fill" style="width:0%; background:var(--teal);" id="prog-process"></div></div></div>
+            <span style="font-size:12px; color:var(--muted); min-width:30px;">0%</span>
+          </div>
+          <div class="weakness-item">
+            <span class="weakness-label">Business Env (8%)</span>
+            <div class="weakness-bar"><div class="progress-track"><div class="progress-fill" style="width:0%; background:var(--amber);" id="prog-biz"></div></div></div>
+            <span style="font-size:12px; color:var(--muted); min-width:30px;">0%</span>
+          </div>
+          <div class="weakness-item">
+            <span class="weakness-label">Agile/Hybrid</span>
+            <div class="weakness-bar"><div class="progress-track"><div class="progress-fill" style="width:0%; background:var(--green);" id="prog-agile"></div></div></div>
+            <span style="font-size:12px; color:var(--muted); min-width:30px;">0%</span>
+          </div>
+          <div style="margin-top:8px; padding:10px 12px; background:var(--accent-soft); border-radius:var(--radius); border:1px solid rgba(124,106,247,0.2); font-size:13px; color:var(--accent2);">
+            Complete your first practice session to see breakdown
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Session history</div>
+        <div id="sessionHistory">
+          <div style="padding:24px; text-align:center; color:var(--muted); font-size:13px;">No sessions yet — complete your first practice set to see history here.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AI TUTOR ===== -->
+    <div class="page" id="page-tutor">
+      <div class="page-title">AI Tutor</div>
+      <div class="page-sub">Ask anything about PMP concepts, exam strategy, or your weak areas</div>
+
+      <div style="max-width:720px;">
+        <div class="ai-bubble">
+          <strong>Hi Mamdouh!</strong> I'm here to help you prep for the PMP. You're just starting out with 9 weeks to go — great timeline. Ask me to explain any concept, quiz you on a topic, or help you understand a tricky question you got wrong. What would you like to explore first?
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px;">
+          <button class="btn btn-outline btn-sm" onclick="askTutor('Explain the difference between predictive and agile approaches on the PMP exam')">Predictive vs Agile</button>
+          <button class="btn btn-outline btn-sm" onclick="askTutor('What are the most important EVM formulas I need to know for the PMP?')">EVM Formulas</button>
+          <button class="btn btn-outline btn-sm" onclick="askTutor('What does the People domain cover on the PMP exam and how should I study it?')">People Domain</button>
+          <button class="btn btn-outline btn-sm" onclick="askTutor('Give me 3 tips for answering situational PMP questions correctly')">Exam Strategy</button>
+        </div>
+
+        <div id="tutorMessages" style="margin-bottom:16px; max-height:380px; overflow-y:auto;"></div>
+
+        <div class="chat-input-row">
+          <input class="chat-input" id="tutorInput" type="text" placeholder="Ask me anything about PMP..." onkeydown="if(event.key==='Enter')sendTutor()">
+          <button class="btn btn-primary" onclick="sendTutor()">Ask →</button>
+        </div>
+        <div style="margin-top:8px; font-size:12px; color:var(--muted);">Powered by Claude · Answers are for study purposes</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ===== DATA =====
+const QUESTIONS = [
+  { domain:"People", type:"Situational", text:"Your team is struggling with low morale after a difficult sprint. Two senior developers want to implement a new process, but the rest of the team disagrees. As the project manager, what should you do FIRST?", options:["Implement the senior developers' process since they have the most experience","Facilitate a team discussion to reach consensus on the best approach","Escalate the conflict to the sponsor for a decision","Document the issue and proceed with the majority's preference"], correct:1, explanation:"The PMP emphasizes servant leadership and team empowerment. Facilitating a team discussion respects all voices and builds psychological safety — a core People domain skill. Going to the sponsor first would bypass the team's autonomy." },
+  { domain:"Process", type:"Situational", text:"A stakeholder requests a change that will add 2 weeks to the schedule. The change hasn't been through the formal change control process. The stakeholder says they have verbal approval from the project sponsor. What should you do?", options:["Implement the change since the sponsor approved it verbally","Document the request and submit it through the integrated change control process","Reject the change because it wasn't submitted properly","Ask the sponsor to provide written approval and proceed immediately"], correct:1, explanation:"All changes, regardless of verbal approvals, must go through the integrated change control process. This protects the project baseline, ensures impact analysis, and maintains proper governance. The PMBOK Guide is clear: no change is official until it follows the CCB process." },
+  { domain:"Agile/Hybrid", type:"Conceptual", text:"A Scrum team consistently delivers working software each sprint, but the product owner is unhappy because the delivered features don't match the business vision. What is the MOST likely root cause?", options:["The team's velocity is too low","The product backlog isn't being properly refined with the product owner","The team isn't following Scrum ceremonies correctly","The Definition of Done is unclear"], correct:1, explanation:"When delivered features don't align with business vision, the root cause is almost always a breakdown in backlog refinement. The product owner must actively groom and prioritize the backlog. Refinement sessions ensure the team builds the RIGHT thing, not just things built correctly." },
+  { domain:"People", type:"Situational", text:"You are managing a virtual project team spread across 4 time zones. Team members have been missing deadlines and seem disengaged. What is the BEST approach to improve team performance?", options:["Increase monitoring and reporting requirements for all team members","Create structured team-building activities and establish clear communication norms","Replace underperforming team members with local resources","Require all team members to be available during core hours in your time zone"], correct:1, explanation:"Virtual team challenges are primarily addressed through intentional team-building and clear communication norms. The PMP ECO emphasizes supporting team performance and fostering collaboration — not increasing surveillance or removing members as a first response." },
+  { domain:"Process", type:"Situational", text:"During project execution, you discover that a risk that was previously identified as low probability has now become highly likely. The risk response plan for this risk was 'accept.' What should you do?", options:["Continue with the acceptance strategy since it was already approved","Immediately implement a workaround and document it","Evaluate new risk responses and update the risk register and response plan","Escalate to the sponsor since the situation has changed"], correct:2, explanation:"When risk conditions change significantly, the project manager must re-evaluate the risk response strategy. Accepting a risk at low probability may not be appropriate at high probability. You must update the risk register and develop an appropriate response — this is an iterative part of risk management." },
+  { domain:"Business Environment", type:"Conceptual", text:"A project sponsor wants to terminate a project mid-execution because the business environment has changed and the project no longer aligns with strategic objectives. What should the project manager do?", options:["Resist the termination by showing the sunk cost already invested","Support the decision and ensure proper project closure procedures are followed","Request more time to demonstrate the project's value","Escalate to the PMO to override the sponsor's decision"], correct:1, explanation:"Business value realization is a core principle in the PMP ECO. If a project no longer aligns with strategic objectives, closing it is the right business decision. The PM should support this and execute proper closure — capturing lessons learned, releasing resources, and archiving documents." },
+  { domain:"Agile/Hybrid", type:"Conceptual", text:"In a hybrid project approach, the team is using agile for development but predictive planning for procurement and compliance. A new regulatory requirement is discovered. Where in the project lifecycle should this BEST be addressed?", options:["In the next sprint planning meeting","In the integrated change control process for the predictive workstream","In the retrospective to improve future processes","By the product owner in the next backlog refinement"], correct:1, explanation:"Regulatory and compliance requirements have broader governance implications beyond agile ceremonies. They should be routed through the integrated change control process within the predictive governance layer of the hybrid approach, ensuring proper impact analysis and stakeholder notification." },
+  { domain:"People", type:"Situational", text:"A key team member tells you privately that another team member has been claiming credit for work they didn't do. You haven't observed this behavior yourself. What should you do FIRST?", options:["Confront the accused team member directly","Discuss the situation with the person who raised the concern to understand the full context","Send an email to all team members reminding them of collaboration norms","Document the complaint and place it in the team member's file"], correct:1, explanation:"Before taking action, the PM must gather full context. Having a private conversation with the person who raised the concern helps clarify facts, understand the full situation, and determine the appropriate next step. Acting prematurely without full information can damage team trust." },
+];
+
+const FLASHCARD_DECKS = [
+  [
+    { front: "Sprint", back: "A fixed-length iteration (typically 1-4 weeks) in Scrum during which a potentially shippable product increment is created." },
+    { front: "Product Backlog", back: "An ordered list of everything that is known to be needed in the product, managed by the Product Owner." },
+    { front: "Definition of Done (DoD)", back: "A shared understanding of what it means for work to be complete, ensuring transparency and quality." },
+    { front: "Velocity", back: "The amount of work a team completes during a single sprint, used to forecast future delivery." },
+    { front: "Burndown Chart", back: "A graphical representation of work remaining versus time, used to track sprint or release progress." },
+    { front: "Kanban", back: "A lean agile framework that visualizes work in progress, limits WIP, and focuses on continuous flow." },
+    { front: "WIP Limit", back: "A constraint on the number of work items allowed in any given stage of a Kanban workflow to reduce multitasking." },
+    { front: "Hybrid Approach", back: "A project management method that combines predictive (waterfall) and agile techniques based on project needs." },
+    { front: "Empiricism", back: "The Scrum pillar stating that knowledge comes from experience; decisions are based on what is observed." },
+    { front: "Servant Leadership", back: "A leadership style where the PM focuses on enabling and supporting the team rather than commanding." },
+    { front: "Daily Standup", back: "A 15-minute daily Scrum ceremony where team members share what they did, what they'll do, and any blockers." },
+    { front: "Sprint Retrospective", back: "A ceremony at the end of each sprint for the team to inspect itself and create a plan for improvement." },
+    { front: "Spike", back: "A time-boxed research or investigation task used to reduce uncertainty or risk in agile projects." },
+    { front: "Iteration", back: "A repeated cycle of development; in Scrum, this is called a Sprint." },
+    { front: "Incremental Delivery", back: "Releasing parts of the final product progressively, each increment adding value." },
+    { front: "User Story", back: "A short description of a feature from the perspective of the user: 'As a [role], I want [goal], so that [benefit].'" },
+    { front: "Story Points", back: "A unit of measure for expressing the overall effort required to fully implement a product backlog item." },
+    { front: "Epic", back: "A large user story that cannot be completed in a single sprint and must be broken into smaller stories." },
+  ],
+  [
+    { front: "Servant Leadership", back: "Leading by enabling team success, removing obstacles, and prioritizing the team's needs over personal authority." },
+    { front: "Conflict Resolution", back: "The process of addressing disagreements constructively. PMP favors collaboration (win-win) as the best approach." },
+    { front: "Emotional Intelligence (EQ)", back: "The ability to recognize, understand, and manage one's own emotions and those of others." },
+    { front: "Psychological Safety", back: "An environment where team members feel safe to speak up, take risks, and admit mistakes without fear." },
+    { front: "Motivation Theory (Maslow)", back: "Hierarchy of needs: Physiological → Safety → Social → Esteem → Self-Actualization. Address lower needs first." },
+    { front: "Herzberg's Two-Factor Theory", back: "Hygiene factors (salary, environment) prevent dissatisfaction; motivators (achievement, recognition) drive satisfaction." },
+    { front: "Team Development (Tuckman)", back: "Forming → Storming → Norming → Performing → Adjourning. PMs should recognize and facilitate each stage." },
+    { front: "Virtual Teams", back: "Teams that collaborate across geographic or time zone boundaries, requiring intentional communication norms." },
+    { front: "Active Listening", back: "Fully concentrating on, understanding, and responding to what is being said — a key PM communication skill." },
+    { front: "Negotiation", back: "A discussion aimed at reaching agreement; the PM often negotiates for resources, timelines, and priorities." },
+    { front: "Coaching vs. Mentoring", back: "Coaching: asking questions to help someone find answers. Mentoring: sharing experience to guide development." },
+    { front: "Stakeholder Engagement", back: "The process of identifying, analyzing, and actively involving stakeholders in project decisions." },
+    { front: "Power/Interest Grid", back: "A tool for categorizing stakeholders: High power + high interest = Manage closely." },
+    { front: "Cultural Intelligence", back: "The ability to relate and work effectively across cultures — critical in global and virtual teams." },
+    { front: "Colocation", back: "Placing team members in the same physical location to improve communication and collaboration." },
+    { front: "Resource Leveling", back: "Adjusting start/finish dates based on resource availability, potentially extending the schedule." },
+    { front: "Team Charter", back: "A document establishing team norms, values, communication agreements, and decision-making processes." },
+    { front: "Accountability", back: "Taking ownership of decisions and outcomes; the PM fosters accountability across the team." },
+    { front: "Recognition and Rewards", back: "Acknowledging team contributions to sustain motivation — linked to Herzberg's motivator factors." },
+    { front: "Empowerment", back: "Giving the team authority and autonomy to make decisions within their area of responsibility." },
+    { front: "Interpersonal Skills", back: "Soft skills including leadership, facilitation, negotiation, and conflict resolution used daily by PMs." },
+    { front: "Responsibility Assignment Matrix (RAM)", back: "A chart showing the project resources assigned to each work package; the RACI chart is a type of RAM." },
+  ],
+  [
+    { front: "Project Charter", back: "A document that formally authorizes a project and gives the PM authority to apply resources." },
+    { front: "WBS (Work Breakdown Structure)", back: "A hierarchical decomposition of the total project scope into manageable work packages." },
+    { front: "Critical Path Method (CPM)", back: "Identifies the longest sequence of dependent tasks determining the shortest project duration." },
+    { front: "Float (Slack)", back: "The amount of time a task can be delayed without affecting the project end date (total float) or a successor (free float)." },
+    { front: "Earned Value (EV)", back: "The budgeted cost of work performed. EV = % Complete × BAC. Core to Earned Value Management." },
+    { front: "Cost Performance Index (CPI)", back: "CPI = EV / AC. A CPI > 1 means under budget; < 1 means over budget." },
+    { front: "Schedule Performance Index (SPI)", back: "SPI = EV / PV. An SPI > 1 means ahead of schedule; < 1 means behind." },
+    { front: "Cost Variance (CV)", back: "CV = EV – AC. Positive = under budget; Negative = over budget." },
+    { front: "Schedule Variance (SV)", back: "SV = EV – PV. Positive = ahead of schedule; Negative = behind schedule." },
+    { front: "Estimate at Completion (EAC)", back: "Forecast of total project cost. EAC = BAC / CPI (most common formula)." },
+    { front: "Change Control Board (CCB)", back: "A group responsible for reviewing, evaluating, approving, or deferring changes to the project." },
+    { front: "Configuration Management", back: "Ensures consistent project artifacts and deliverables; controls changes to project baselines." },
+    { front: "Quality Audit", back: "A structured, independent review of quality processes to ensure compliance with project standards." },
+    { front: "Risk Register", back: "A document recording identified risks, their analysis, response plans, and risk owners." },
+    { front: "Risk Response Strategies (Threats)", back: "Avoid, Transfer, Mitigate, Accept. Exploit and Enhance are for opportunities." },
+    { front: "Monte Carlo Simulation", back: "A quantitative risk analysis technique using probability distributions to model project uncertainty." },
+    { front: "Procurement Statement of Work (SOW)", back: "Describes the specific portion of work to be procured from a vendor; defines deliverables and standards." },
+    { front: "Fixed Price Contract", back: "The seller bears cost risk. Types: FFP (firm fixed price), FPIF (incentive fee), FPEPA (economic price adjustment)." },
+    { front: "Cost Plus Contract", back: "The buyer bears cost risk. Pays actual costs plus a fee. Types: CPFF, CPIF, CPAF." },
+    { front: "Lessons Learned Register", back: "Documents successes and failures for use in current and future projects; updated throughout." },
+    { front: "Project Management Plan", back: "The master document describing how the project will be executed, monitored, controlled, and closed." },
+    { front: "Baseline", back: "The approved version of a project plan component (scope, schedule, cost) used to measure performance." },
+    { front: "Issue Log", back: "A document tracking identified issues, their owner, priority, and resolution status." },
+    { front: "Stakeholder Register", back: "Records information about identified stakeholders including their interests, involvement, and impact on project success." },
+    { front: "Kickoff Meeting", back: "A meeting marking the start of a project or phase, aligning team and stakeholders on goals and approach." },
+    { front: "Project Closing", back: "Formally completing the project, obtaining acceptance, releasing resources, and documenting lessons learned." },
+    { front: "Control Chart", back: "A quality tool showing process performance over time with control limits to identify variation and instability." },
+    { front: "Pareto Chart", back: "An 80/20 chart showing causes of defects in descending order to prioritize quality improvement." },
+    { front: "Fishbone Diagram", back: "Also called Ishikawa or cause-and-effect diagram; used to identify root causes of quality problems." },
+    { front: "Fast Tracking", back: "Compressing the schedule by performing activities in parallel that are normally done sequentially. Increases risk." },
+  ],
+  [
+    { front: "Business Case", back: "Documents the justification for a project based on organizational need, cost-benefit analysis, and strategic alignment." },
+    { front: "Benefits Realization Plan", back: "Describes how and when benefits will be delivered, and how they will be measured post-project." },
+    { front: "Organizational Change Management", back: "Structured approach to transitioning individuals and organizations to a desired future state." },
+    { front: "Compliance", back: "Adherence to relevant laws, regulations, standards, and contractual agreements." },
+    { front: "Portfolio Management", back: "Centralized management of projects and programs to achieve strategic business objectives." },
+    { front: "Program Management", back: "Managing related projects in a coordinated way to obtain benefits not available from managing them individually." },
+    { front: "OPM (Org. Project Maturity)", back: "The level at which an organization consistently applies project management practices to achieve strategic goals." },
+    { front: "PESTLE Analysis", back: "Framework analyzing Political, Economic, Social, Technological, Legal, and Environmental factors." },
+    { front: "SWOT Analysis", back: "Analyzes Strengths, Weaknesses, Opportunities, and Threats for strategic planning." },
+    { front: "Strategic Alignment", back: "Ensuring the project objectives support broader organizational strategy and deliver measurable business value." },
+    { front: "Value Delivery", back: "The primary purpose of a project; delivering intended outcomes that create benefit for the organization." },
+    { front: "Governance Framework", back: "Policies, processes, and standards that guide how projects are initiated, controlled, and closed." },
+  ],
+  [
+    { front: "BAC (Budget at Completion)", back: "The total planned budget for the project." },
+    { front: "AC (Actual Cost)", back: "The actual money spent on the project to date." },
+    { front: "PV (Planned Value)", back: "The budgeted cost for scheduled work to date. Also called BCWS." },
+    { front: "EV (Earned Value)", back: "The budgeted cost for work actually completed. EV = % Complete × BAC." },
+    { front: "CPI Formula", back: "CPI = EV / AC. Greater than 1 = under budget. Less than 1 = over budget." },
+    { front: "SPI Formula", back: "SPI = EV / PV. Greater than 1 = ahead of schedule. Less than 1 = behind schedule." },
+    { front: "EAC (common formula)", back: "EAC = BAC / CPI. Assumes future performance mirrors past performance." },
+    { front: "ETC (Estimate to Complete)", back: "ETC = EAC – AC. The expected cost to finish the remaining work." },
+    { front: "VAC (Variance at Completion)", back: "VAC = BAC – EAC. Positive = under budget; Negative = over budget at completion." },
+    { front: "TCPI Formula", back: "TCPI = (BAC – EV) / (BAC – AC). The required efficiency needed to complete within budget." },
+    { front: "Point of Total Assumption (PTA)", back: "In FPIF contracts, the cost point above which the seller absorbs all cost overruns." },
+    { front: "PERT Formula", back: "(O + 4M + P) / 6. A weighted average for three-point duration estimates." },
+    { front: "Standard Deviation (3-point)", back: "(P – O) / 6. Measures variability in a three-point estimate." },
+    { front: "Float Calculation", back: "Total Float = LS – ES = LF – EF. Free Float = ES(successor) – EF(current)." },
+    { front: "Net Present Value (NPV)", back: "The difference between present value of cash inflows and outflows. Higher NPV = more desirable project." },
+  ],
+];
+
+const PLANNER_DATA = [
+  { week:1, dates:"Apr 29", focus:"Exam Overview & People", slots:[["ECO overview + exam format","Agile principles (Manifesto)"],["People domain intro","Leadership styles"],["5 Qs: People","Flashcards: Agile Basics"],["Mock scenario: team conflict","Practice test: 10 Qs"],[{label:"People domain",type:"review"}]] },
+  { week:2, dates:"May 6", focus:"Agile & Hybrid", slots:[["Scrum deep dive","Scrum roles & ceremonies"],["Kanban & XP basics","Hybrid approaches"],["10 Qs: Agile","Flashcards: Agile deck"],["Practice test: 20 Qs","Review wrong answers"],[{label:"Agile/Hybrid",type:"review"}]] },
+  { week:3, dates:"May 13", focus:"Process Domain I", slots:[["Initiating & Planning","Charter + Scope"],["WBS & Schedule","CPM fundamentals"],["10 Qs: Process","Flashcards: Process deck"],["Practice test: 20 Qs","Review + notes"],[{label:"Process Part 1",type:"review"}]] },
+  { week:4, dates:"May 20", focus:"Process Domain II", slots:[["Cost management","Earned Value (EVM)"],["Quality & Risk","Risk responses"],["15 Qs: EVM focus","Flashcards: EVM formulas"],["Practice test: 25 Qs","Review wrong answers"],[{label:"Process Part 2",type:"review"}]] },
+  { week:5, dates:"May 27", focus:"Process Domain III", slots:[["Procurement","Contract types"],["Stakeholder mgmt","Communication"],["15 Qs: mixed process","Flashcards review"],["Practice test: 30 Qs","Review analysis"],[{label:"Process wrap-up",type:"review"}]] },
+  { week:6, dates:"Jun 3", focus:"Business Environment", slots:[["Strategy & benefits","Business case"],["Compliance & governance","Portfolio/program"],["10 Qs: Business Env","Flashcards: Biz deck"],["Practice test: 30 Qs","Identify weak areas"],[{label:"Business Env",type:"review"}]] },
+  { week:7, dates:"Jun 10", focus:"Weak Area Focus", slots:[["Revisit lowest score domain","Deep study session"],["Alternate domain review","Practice questions"],["20 Qs: weak domain","Flashcard mastery review"],["Full 60-Q mock exam","Detailed review"],[{label:"Targeted review",type:"review"}]] },
+  { week:8, dates:"Jun 17", focus:"Full Mock Exams", slots:[["Review exam strategy","Timing tips"],["180-Q mock exam","Review session"],["Analyze results","Address weak spots"],["Final 60-Q timed mock","Rest + light review"],[{label:"180-Q Mock",type:"practice"}]] },
+  { week:9, dates:"Jun 24", focus:"Final Review & Exam", slots:[["Light flashcard review","No new content"],["Formula sheet review","Situational Q tips"],["Rest — no heavy study","Light review only"],["Exam Day: July 1 🎯","Trust your prep"],[{label:"Exam week",type:"review"}]] },
+];
+
+// ===== STATE =====
+let currentQ = 0;
+let answered = 0;
+let correct = 0;
+let selectedOption = null;
+let qFilter = 'all';
+let timerInterval = null;
+let timeLeft = 90;
+let currentDeck = 0;
+let currentCard = 0;
+let cardFlipped = false;
+let sessionData = JSON.parse(localStorage.getItem('pmpSessions') || '[]');
+let studiedCards = JSON.parse(localStorage.getItem('pmpCards') || '{}');
+
+// ===== NAVIGATION =====
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'questions') loadQuestion();
+  if (id === 'planner') renderPlanner();
+  if (id === 'progress') renderProgress();
+}
+
+// ===== COUNTDOWN =====
+function updateCountdown() {
+  const exam = new Date('2026-07-01');
+  const today = new Date();
+  const diff = Math.ceil((exam - today) / (1000 * 60 * 60 * 24));
+  document.getElementById('daysLeft').textContent = Math.max(0, diff);
+}
+updateCountdown();
+
+// ===== QUESTIONS =====
+function getFilteredQs() {
+  if (qFilter === 'all') return QUESTIONS;
+  const map = { people:'People', process:'Process', business:'Business Environment', agile:'Agile/Hybrid' };
+  return QUESTIONS.filter(q => q.domain.toLowerCase().includes(map[qFilter]?.toLowerCase() || ''));
+}
+
+function setQFilter(el, f) {
+  qFilter = f;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentQ = 0; answered = 0; correct = 0; selectedOption = null;
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const qs = getFilteredQs();
+  if (!qs.length) return;
+  const q = qs[currentQ % qs.length];
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('qDomain').textContent = q.domain;
+  document.getElementById('qType').textContent = q.type;
+  document.getElementById('qCounter').textContent = `Q ${(currentQ % qs.length) + 1} of ${qs.length}`;
+  document.getElementById('qScore').textContent = `Score: ${correct}/${answered}`;
+  const letters = ['A','B','C','D'];
+  document.getElementById('qOptions').innerHTML = q.options.map((o,i) =>
+    `<div class="option" onclick="selectOpt(${i})" id="opt${i}"><div class="option-letter">${letters[i]}</div>${o}</div>`
+  ).join('');
+  document.getElementById('qExplanation').classList.remove('show');
+  document.getElementById('qExplanation').textContent = '';
+  document.getElementById('nextBtn').disabled = true;
+  selectedOption = null;
+  startTimer();
+}
+
+function selectOpt(i) {
+  if (selectedOption !== null) return;
+  selectedOption = i;
+  clearInterval(timerInterval);
+  const qs = getFilteredQs();
+  const q = qs[currentQ % qs.length];
+  answered++;
+  const isCorrect = i === q.correct;
+  if (isCorrect) correct++;
+  document.getElementById('opt' + i).classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect) document.getElementById('opt' + q.correct).classList.add('correct');
+  const exp = document.getElementById('qExplanation');
+  exp.innerHTML = `<strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect.'}</strong> ${q.explanation}`;
+  exp.classList.add('show');
+  document.getElementById('qScore').textContent = `Score: ${correct}/${answered}`;
+  document.getElementById('nextBtn').disabled = false;
+  updateProgressDomains(q.domain, isCorrect);
+}
+
+function nextQuestion() {
+  currentQ++;
+  loadQuestion();
+}
+
+function skipQuestion() {
+  currentQ++;
+  loadQuestion();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 90;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) { clearInterval(timerInterval); autoSkipTimer(); }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  document.getElementById('timerVal').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  document.getElementById('timerFill').style.width = (timeLeft / 90 * 100) + '%';
+  if (timeLeft <= 20) document.getElementById('timerFill').style.background = 'var(--red)';
+  else if (timeLeft <= 40) document.getElementById('timerFill').style.background = 'var(--amber)';
+  else document.getElementById('timerFill').style.background = 'var(--accent)';
+}
+
+function autoSkipTimer() {
+  if (selectedOption === null) { answered++; nextQuestion(); }
+}
+
+// ===== PROGRESS DOMAINS =====
+let domainStats = { People:{c:0,t:0}, Process:{c:0,t:0}, 'Business Environment':{c:0,t:0}, 'Agile/Hybrid':{c:0,t:0} };
+function updateProgressDomains(domain, correct) {
+  if (!domainStats[domain]) domainStats[domain] = {c:0,t:0};
+  domainStats[domain].t++;
+  if (correct) domainStats[domain].c++;
+}
+
+// ===== FLASHCARDS =====
+function selectDeck(i, el) {
+  currentDeck = i;
+  currentCard = 0;
+  cardFlipped = false;
+  document.querySelectorAll('.fc-deck').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('flashcardInner').classList.remove('flipped');
+  renderCard();
+}
+
+function renderCard() {
+  const deck = FLASHCARD_DECKS[currentDeck];
+  const card = deck[currentCard];
+  document.getElementById('fcFront').textContent = card.front;
+  document.getElementById('fcBack').textContent = card.back;
+  document.getElementById('fcProgress').textContent = `Card ${currentCard + 1} of ${deck.length}`;
+  cardFlipped = false;
+  document.getElementById('flashcardInner').classList.remove('flipped');
+}
+
+function flipCard() {
+  cardFlipped = !cardFlipped;
+  document.getElementById('flashcardInner').classList.toggle('flipped', cardFlipped);
+}
+
+function fcRate(difficulty) {
+  const deck = FLASHCARD_DECKS[currentDeck];
+  if (difficulty === 'easy') {
+    const key = `${currentDeck}-${currentCard}`;
+    studiedCards[key] = true;
+    localStorage.setItem('pmpCards', JSON.stringify(studiedCards));
+  }
+  currentCard = (currentCard + 1) % deck.length;
+  renderCard();
+}
+
+function fcSkip() {
+  const deck = FLASHCARD_DECKS[currentDeck];
+  currentCard = (currentCard + 1) % deck.length;
+  renderCard();
+}
+
+// Init first card
+renderCard();
+
+// ===== PLANNER =====
+const plannerDone = JSON.parse(localStorage.getItem('pmpPlannerDone') || '{}');
+
+function renderPlanner() {
+  const rows = PLANNER_DATA.map((wk, wi) => {
+    const cells = wk.slots.map((slot, si) => {
+      if (si === 4) {
+        const item = slot[0];
+        const type = item.type || 'study';
+        const cls = type === 'practice' ? 'practice' : type === 'review' ? 'review' : '';
+        return `<div class="planner-cell"><div class="topic-chip ${cls}">${item.label}</div></div>`;
+      }
+      return `<div class="planner-cell">${slot.map((t,ti) => {
+        const key = `${wi}-${si}-${ti}`;
+        const done = plannerDone[key] ? 'done' : '';
+        const type = t.toLowerCase().includes('qs') || t.toLowerCase().includes('mock') || t.toLowerCase().includes('test') ? 'practice' : '';
+        return `<div class="topic-chip ${done} ${type}" onclick="toggleTopic('${key}', this)">${t}</div>`;
+      }).join('')}</div>`;
+    });
+    return `<div class="planner-row">
+      <div class="planner-week-label" style="flex-direction:column;align-items:flex-start;gap:2px;">
+        <span style="font-weight:600;color:var(--text);">Wk ${wk.week}</span>
+        <span style="font-size:10px;">${wk.dates}</span>
+      </div>
+      ${cells.join('')}
+    </div>`;
+  }).join('');
+  document.getElementById('plannerRows').innerHTML = rows;
+}
+
+function toggleTopic(key, el) {
+  plannerDone[key] = !plannerDone[key];
+  localStorage.setItem('pmpPlannerDone', JSON.stringify(plannerDone));
+  el.classList.toggle('done', plannerDone[key]);
+}
+
+// ===== WEEK DOTS =====
+const weekDots = document.querySelectorAll('.week-dot');
+const dotDone = JSON.parse(localStorage.getItem('pmpDots') || '{}');
+weekDots.forEach((d, i) => {
+  if (dotDone[i]) d.classList.add('done');
+  d.addEventListener('click', () => {
+    dotDone[i] = !dotDone[i];
+    d.classList.toggle('done', dotDone[i]);
+    localStorage.setItem('pmpDots', JSON.stringify(dotDone));
+  });
+});
+
+// ===== PROGRESS =====
+function renderProgress() {
+  const total = answered;
+  const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+  document.getElementById('ringPct').textContent = pct + '%';
+  document.getElementById('progQTotal').textContent = total;
+  document.getElementById('progQCorrect').textContent = correct;
+  const circumference = 289;
+  const offset = circumference - (pct / 100 * circumference);
+  document.getElementById('ringProgress').style.strokeDashoffset = offset;
+  const domains = ['People', 'Process', 'Business Environment', 'Agile/Hybrid'];
+  const ids = ['prog-people', 'prog-process', 'prog-biz', 'prog-agile'];
+  domains.forEach((d, i) => {
+    const stat = domainStats[d] || {c:0,t:0};
+    const p = stat.t > 0 ? Math.round(stat.c / stat.t * 100) : 0;
+    const el = document.getElementById(ids[i]);
+    if (el) { el.style.width = p + '%'; el.nextElementSibling.textContent = p + '%'; }
+  });
+}
+
+// ===== AI TUTOR =====
+function askTutor(text) {
+  document.getElementById('tutorInput').value = text;
+  sendTutor();
+}
+
+async function sendTutor() {
+  const input = document.getElementById('tutorInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const msgs = document.getElementById('tutorMessages');
+
+  const userBubble = document.createElement('div');
+  userBubble.style.cssText = 'background:var(--accent-soft);border:1px solid rgba(124,106,247,0.2);border-radius:var(--radius);padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.6;color:var(--text);';
+  userBubble.textContent = text;
+  msgs.appendChild(userBubble);
+
+  const aiBubble = document.createElement('div');
+  aiBubble.className = 'ai-bubble';
+  aiBubble.innerHTML = '<span style="color:var(--muted);font-style:italic;">Thinking...</span>';
+  msgs.appendChild(aiBubble);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a PMP exam tutor helping Mamdouh, a healthcare IT project manager who is just starting his PMP prep with 9 weeks until his exam on July 1, 2026. He studies 6 hours/week and is using Andrew Ramdayal's TIA course, PMAspirant.com, and the PMBOK Guide 7th Edition. He has real-world Epic EHR implementation experience which you can relate concepts to. Keep answers concise, clear, and exam-focused. Use bullet points for lists. Reference the ECO (Exam Content Outline) domains: People (42%), Process (50%), Business Environment (8%). Always clarify if something is more predictive vs agile in nature.`,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.find(b => b.type === 'text')?.text || 'Sorry, I had trouble responding.';
+    aiBubble.innerHTML = reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  } catch(e) {
+    aiBubble.textContent = 'Connection error — please try again.';
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+</script>
+</body>
+</html>
